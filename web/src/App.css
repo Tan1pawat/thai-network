@@ -1,0 +1,418 @@
+.app {
+  --side-w: 424px;
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+}
+
+/* ---- side panel (bottom sheet on phones) ---- */
+
+.side {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  bottom: 16px;
+  width: var(--side-w);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  z-index: 2;
+}
+
+.side-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow-y: auto;
+  min-height: 0;
+  flex: 1;
+  scrollbar-width: thin;
+  scrollbar-color: var(--s3) transparent;
+}
+
+.brand {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px 18px;
+  border-radius: var(--r-tile);
+  background-color: var(--bg);
+}
+
+.brand-word {
+  margin: 0;
+  font-family: var(--dot);
+  font-weight: 800;
+  font-size: 40px;
+  line-height: 1;
+  letter-spacing: 0.04em;
+}
+
+.foot {
+  font-size: 10px;
+  color: var(--mute);
+  padding: 0 6px;
+}
+
+.notice {
+  margin: 0;
+  padding: 0 6px;
+  color: var(--fg);
+}
+
+.tabs,
+.filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* map-layer chips: one row */
+.filter.layers {
+  flex-wrap: nowrap;
+  gap: 4px;
+}
+
+.filter.layers .chip {
+  flex: 1 1 auto;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 8px;
+  font-size: 11px;
+}
+
+/* ---- search ---- */
+
+.search {
+  position: relative;
+}
+
+.search-row {
+  display: flex;
+  gap: 6px;
+}
+
+.search-input {
+  flex: 1;
+  height: 44px;
+  padding: 0 18px;
+  border-radius: 999px;
+  border: 1px solid var(--s3);
+  background: var(--s2);
+  outline: none;
+  transition: border-color var(--t) var(--glide);
+}
+
+.search-input::placeholder {
+  color: var(--grey);
+  font-family: var(--mono);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+}
+
+.search-input:focus {
+  border-color: var(--grey);
+}
+
+.gps {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--s2);
+  border: 1px solid var(--s3);
+  display: grid;
+  place-items: center;
+  color: var(--fg);
+}
+
+/* the one red thing while it is live */
+.gps[data-live='true'] {
+  color: var(--accent);
+  border-color: var(--accent);
+  animation: pulse 1.2s var(--glide) infinite;
+}
+
+.results {
+  position: absolute;
+  top: 50px;
+  left: 0;
+  right: 50px;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  background: var(--s1);
+  border: 1px solid var(--s3);
+  border-radius: var(--r-tile);
+  z-index: 3;
+}
+
+.results button {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  text-align: left;
+}
+
+.results button:hover,
+.results button:focus-visible {
+  background: var(--s2);
+}
+
+/* ---- cards ---- */
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px;
+}
+
+.card.empty {
+  gap: 6px;
+}
+
+.card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.h3 {
+  color: var(--fg);
+}
+
+.hint {
+  margin: 0;
+  color: var(--grey);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.off {
+  color: var(--mute);
+}
+
+.blink {
+  animation: blink 1s steps(2) infinite;
+}
+
+.area {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 22px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--s3);
+}
+
+.area-note {
+  flex-basis: 100%;
+  font-size: 10px;
+}
+
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 64px 1fr auto;
+  grid-template-areas:
+    'name meter score'
+    'name meta score';
+  align-items: center;
+  column-gap: 12px;
+  row-gap: 4px;
+}
+
+.row-name {
+  grid-area: name;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+
+.row .dotmeter {
+  grid-area: meter;
+}
+
+.row-meta {
+  grid-area: meta;
+  font-size: 10px;
+}
+
+.row-meta.none {
+  grid-row: 1 / span 2;
+}
+
+.row-score {
+  grid-area: score;
+  font-size: 28px;
+}
+
+.row[data-off='true'] .row-name {
+  color: var(--mute);
+}
+
+.dotmeter {
+  display: flex;
+  gap: 4px;
+}
+
+.dotmeter i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--s3);
+  transition: background var(--t) var(--glide);
+}
+
+.legend {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.legend-bar {
+  flex: 1;
+  height: 6px;
+  border-radius: 3px;
+}
+
+.legend-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.legend-grey {
+  background: color-mix(in srgb, var(--grey) 45%, transparent);
+  border-radius: 2px;
+}
+
+.badge5g {
+  margin-left: 8px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--fg);
+  color: var(--ink);
+  font-weight: 700;
+}
+
+/* ---- packages ---- */
+
+.range {
+  width: 100%;
+  accent-color: var(--fg);
+}
+
+.gated {
+  margin: 0;
+}
+
+.pkgs {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pkg {
+  display: grid;
+  grid-template-columns: 24px 1fr auto;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px 12px 12px;
+  border-radius: 16px;
+  background: var(--s1);
+  border-left: 4px solid var(--c);
+}
+
+.pkg-main {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.pkg-main .label {
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.pkg-name {
+  font-weight: 600;
+}
+
+.pkg-price {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+
+.pkg-price .digits {
+  font-size: 28px;
+}
+
+/* ---- map ---- */
+
+.pin {
+  display: block;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--fg);
+  border: 4px solid var(--bg);
+  box-shadow: 0 0 0 2px var(--fg);
+}
+
+.maplibregl-ctrl-attrib {
+  font-family: var(--mono);
+  font-size: 10px;
+}
+
+@keyframes pulse {
+  50% {
+    box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 25%, transparent);
+  }
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0.3;
+  }
+}
+
+/* ---- phones: bottom sheet (last, so it wins) ---- */
+
+@media (max-width: 720px) {
+  .side {
+    top: auto;
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
+    width: auto;
+    max-height: 58vh;
+  }
+  .brand {
+    display: none;
+  }
+}
