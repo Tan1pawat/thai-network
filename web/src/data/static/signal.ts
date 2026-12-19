@@ -1,5 +1,5 @@
 import { cellToParent } from 'h3-js'
-import type { SignalSource } from '../source'
+import type { Region, SignalSource } from '../source'
 import type { CellData } from '../types'
 
 // Real data exported by the pipeline (`uv run tnm-export` → web/public/data):
@@ -10,6 +10,7 @@ const SHARD_RES = 5
 
 export function createStaticSignalSource(base = `${import.meta.env.BASE_URL}data`): SignalSource {
   const shards = new Map<string, Promise<Record<string, CellData>>>()
+  let regional: Promise<Record<string, Region>> | null = null
 
   const shard = (id: string) => {
     let p = shards.get(id)
@@ -31,13 +32,18 @@ export function createStaticSignalSource(base = `${import.meta.env.BASE_URL}data
   return {
     resolution: RES,
     mock: false,
-    attribution: 'Towers: OpenCelliD (CC BY-SA 4.0) · Speeds: Ookla Open Data (CC BY-NC-SA 4.0) · Scores are estimates',
+    attribution: 'Towers: OpenCelliD (CC BY-SA 4.0) + Mozilla Location Service archive (CC0) · Speeds: Ookla Open Data (CC BY-NC-SA 4.0) · Places: GeoNames (CC BY 4.0) · Scores are estimates',
     async getCoverage() {
       return { kind: 'vector', url: `pmtiles://${location.origin}${base}/coverage.pmtiles`, sourceLayer: 'coverage' }
     },
     async getCell(h3) {
       const cells = await shard(cellToParent(h3, SHARD_RES))
       return cells[h3] ?? null
+    },
+    async getRegion(res5) {
+      regional ??= fetch(`${base}/regional.json`).then((r) => (r.ok ? r.json() : {}))
+      regional.catch(() => (regional = null))
+      return (await regional)[res5] ?? null
     },
   }
 }

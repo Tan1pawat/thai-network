@@ -55,14 +55,37 @@ export interface Place {
 export type PackageCategory = 'sim_monthly' | 'sim_yearly' | '5g_home_wifi'
 export type Usage = 'streaming' | 'work_from_home' | 'gaming'
 
+// Real catalogue: research/packages.json (agy), checked by research/check-packages.mjs, then
+// pipeline `tnm-verify-packages` → src/data/packages.verified.json (what the app uses).
+// Field meanings for whoever fills it in: research/packages.schema.json.
 export interface Package {
   id: string
   carrier: CarrierId
   name: string
   category: PackageCategory
+  billing?: 'prepaid' | 'postpaid'
+  /** Per month, as the carrier prints it. For a yearly sim: total price / 12 (price_total_thb holds the real total). */
   price_thb: number
-  max_speed_mbps: number
+  /** false: price_thb is before 7% VAT (usual for postpaid). Absent = included. */
+  vat_included?: boolean
+  price_total_thb?: number
+  /** Price after the promotion ends, per month. Absent when there is no promotion. */
+  price_regular_thb?: number
+  promo_ends?: string
+  contract_months?: number
+  /** Absent when the carrier prints no number ("5G full speed"). */
+  max_speed_mbps?: number
   data_type: 'unlimited' | 'capped'
+  /** capped: the quota. unlimited: full-speed quota before throttling (FUP), absent if none. */
   data_gb?: number
+  /** Speed after the quota runs out. 0 = data stops. */
+  throttle_mbps?: number
+  has_5g?: boolean
+  /** One-off fees, e.g. router or installation, in baht. */
+  upfront_thb?: number
   tags: Usage[]
+  source_url?: string
+  /** YYYY-MM-DD: the day someone saw this offer on source_url. */
+  checked_at?: string
+  notes?: string
 }

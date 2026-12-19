@@ -12,6 +12,8 @@ tnm-download = "tnm.download:main"
 tnm-explore = "tnm.explore:main"
 tnm-score = "tnm.score:main"
 tnm-export = "tnm.export:main"
+tnm-verify-packages = "tnm.packages:main"
+tnm-places = "tnm.places:main"
 
 [build-system]
 requires = ["uv_build>=0.9,<1"]

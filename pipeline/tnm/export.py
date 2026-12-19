@@ -5,7 +5,12 @@
 coverage.pmtiles  vector tiles, layer `coverage`, one polygon per hexagon. Zoom tiers keep tiles light:
                   z4-7 res-6 averages, z8-9 res-7 averages, z10-12 res-8 (MapLibre overzooms past 12).
 cells/<res5>.json one shard per H3 res-5 parent: { "<h3>": CellData } as the web app types it.
+regional.json     fallback for spots with no tower data nearby: for every H3 res-5 cell over Thailand, per carrier,
+                  [score, km]: the best hexagon score in that cell (as the app's nearby search does), or of the nearest cell that has the carrier
+                  (km = distance to it, 0 = this cell). Plus [mbps, km] for the area speed.
 meta.json         build info, sources, attribution.
+
+    uv run tnm-export regional   # only rewrite regional.json
 """
 
 from __future__ import annotations
@@ -31,7 +36,8 @@ TIERS = ((4, 7, 6), (8, 9, 7), (10, 12, 8))
 W = 20037508.342789244  # web-mercator half width, metres
 
 ATTRIBUTION = (
-    "Towers: OpenCelliD (CC BY-SA 4.0) · Speeds: Ookla Open Data (CC BY-NC-SA 4.0) · "
+    "Towers: OpenCelliD (CC BY-SA 4.0) + Mozilla Location Service archive (CC0) · "
+    "Speeds: Ookla Open Data (CC BY-NC-SA 4.0) · "
     "Scores are estimates"
 )
 
@@ -141,14 +147,63 @@ def write_shards(con, out_dir) -> int:
     return len(shards)
 
 
+REGIONAL_MAX_KM = 200
+
+
+def write_regional(con, path) -> int:
+    """Nearest-neighbour fill at res 5 so every spot in Thailand has some (labelled, distance-reduced) signal value."""
+    con.execute(
+        """CREATE OR REPLACE TEMP MACRO hav_km(lat1, lon1, lat2, lon2) AS
+           2 * 6371.0088 * asin(sqrt(pow(sin(radians(lat2 - lat1) / 2), 2)
+             + cos(radians(lat1)) * cos(radians(lat2)) * pow(sin(radians(lon2 - lon1) / 2), 2)))"""
+    )
+    # every res-5 cell touching Thailand, widened by 3 rings (~25 km) for islands the 1:10m outline misses
+    con.execute(
+        f"""CREATE OR REPLACE TEMP TABLE r5 AS
+            SELECT DISTINCT unnest(h3_grid_disk(cell, 3)) AS cell FROM (
+              SELECT unnest(h3_polygon_wkt_to_cells_experimental(ST_AsText(g.geom), {SHARD_RES}, 'overlap')) AS cell
+              FROM (SELECT unnest(ST_Dump(geom)).geom AS geom FROM ST_Read('{config.ROOT / "data/ref/thailand_ne10m.geojson"}')) g
+              UNION SELECT h3_cell_to_parent(hex, {SHARD_RES}) FROM hex_scores)"""
+    )
+    unions = " UNION ALL ".join(
+        f"SELECT h3_cell_to_parent(hex, {SHARD_RES}) AS cell, '{c}' AS carrier, max(\"{c}\") AS v "
+        f"FROM hex_scores WHERE \"{c}\" IS NOT NULL GROUP BY 1, 2"
+        for c in CARRIERS
+    )
+    unions += (
+        f" UNION ALL SELECT h3_cell_to_parent(hex, {SHARD_RES}), 'dl', sum(area_dl_mbps * area_tests) / sum(area_tests) "
+        f"FROM hex_scores WHERE area_dl_mbps IS NOT NULL AND area_tests > 0 GROUP BY 1"
+    )
+    con.execute(f"CREATE OR REPLACE TEMP TABLE r5v AS {unions}")
+    rows = con.execute(
+        f"""WITH pairs AS (
+              SELECT r.cell, v.carrier, v.v,
+                     hav_km(h3_cell_to_lat(r.cell), h3_cell_to_lng(r.cell), h3_cell_to_lat(v.cell), h3_cell_to_lng(v.cell)) AS km
+              FROM r5 r, r5v v)
+            SELECT h3_h3_to_string(cell), carrier, arg_min(v, km), min(km) FROM pairs
+            WHERE km <= {REGIONAL_MAX_KM} GROUP BY 1, 2"""
+    ).fetchall()
+    out: dict[str, dict] = defaultdict(dict)
+    for cell, carrier, v, km in rows:
+        out[cell][carrier] = [round(v, 2 if carrier != "dl" else 1), round(km)]
+    path.write_text(json.dumps(out, separators=(",", ":")))
+    return len(out)
+
+
 def main(argv: list[str] | None = None) -> None:
     con = connect()
+    argv = sys.argv[1:] if argv is None else argv
+    if argv and argv[0] == "regional":
+        n = write_regional(con, config.WEB_DATA / "regional.json")
+        print(f"wrote regional.json: {n} res-5 cells, {(config.WEB_DATA / 'regional.json').stat().st_size / 1e3:.0f} kB")
+        return
     if not con.execute("SELECT count(*) FROM duckdb_tables() WHERE table_name = 'hex_scores'").fetchone()[0]:
         raise SystemExit("No `hex_scores` table: run `uv run tnm-score` first.")
     out = config.WEB_DATA
-    if out.exists():
-        shutil.rmtree(out)
-    out.mkdir(parents=True)
+    # replace only what this command writes (places.json comes from tnm-places)
+    if (out / "cells").exists():
+        shutil.rmtree(out / "cells")
+    out.mkdir(parents=True, exist_ok=True)
 
     print("tiles:")
     tiles = build_tiles(con)
@@ -157,6 +212,7 @@ def main(argv: list[str] | None = None) -> None:
     ).fetchone()
     write_pmtiles(tiles, out / "coverage.pmtiles", bounds)
     n_shards = write_shards(con, out / "cells")
+    write_regional(con, out / "regional.json")
 
     counts = con.execute(
         "SELECT count(*), count(*) FILTER (best_score > 0), count(*) FILTER (best_score = 0 AND has_ookla) FROM hex_scores"

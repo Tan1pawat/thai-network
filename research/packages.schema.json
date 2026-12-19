@@ -1,0 +1,156 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Thai mobile / 5G Home package catalogue",
+  "description": "research/packages.json is an object with `updated` (YYYY-MM-DD) and `packages` (array). Only offers seen on an official carrier page. Unknown value: leave the field out and say so in notes. Never guess a number. Prices are as printed on the page, with vat_included saying which kind they are.",
+  "type": "object",
+  "required": [
+    "updated",
+    "packages"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "updated": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "packages": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "carrier",
+          "name",
+          "category",
+          "billing",
+          "price_thb",
+          "vat_included",
+          "data_type",
+          "tags",
+          "source_url",
+          "checked_at"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^(ais|true|dtac|nt)_[a-z0-9_]+$",
+            "description": "Unique, lower case, e.g. ais_5g_home_599."
+          },
+          "carrier": {
+            "enum": [
+              "AIS",
+              "TRUE",
+              "DTAC",
+              "NT"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "description": "Offer name as the carrier writes it (Thai is fine)."
+          },
+          "category": {
+            "enum": [
+              "sim_monthly",
+              "sim_yearly",
+              "5g_home_wifi"
+            ]
+          },
+          "billing": {
+            "enum": [
+              "prepaid",
+              "postpaid"
+            ]
+          },
+          "price_thb": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "description": "Per month, exactly the number the page prints (do not add VAT yourself). Yearly sim: price_total_thb / 12."
+          },
+          "vat_included": {
+            "type": "boolean",
+            "description": "true when the page's price already includes 7% VAT (most prepaid), false when it says excl. VAT / ไม่รวมภาษี (most postpaid)."
+          },
+          "price_total_thb": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "description": "Yearly sim only: the full price as the page prints it."
+          },
+          "price_regular_thb": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "description": "Monthly price after the promotion ends. Leave out when there is no promotion."
+          },
+          "promo_ends": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "contract_months": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "0 = no contract."
+          },
+          "max_speed_mbps": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "description": "Top speed only when the page prints a number. '5G full speed' / เต็มสปีด with no number: leave this field out (never fill in 1000 or any guess)."
+          },
+          "data_type": {
+            "enum": [
+              "unlimited",
+              "capped"
+            ]
+          },
+          "data_gb": {
+            "type": "number",
+            "minimum": 0,
+            "description": "capped: quota. unlimited: full-speed quota before FUP throttling; leave out if truly unthrottled."
+          },
+          "throttle_mbps": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Speed after the quota runs out. 0 = data stops."
+          },
+          "has_5g": {
+            "type": "boolean"
+          },
+          "upfront_thb": {
+            "type": "number",
+            "minimum": 0,
+            "description": "One-off fees: router, installation, sim."
+          },
+          "tags": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "enum": [
+                "streaming",
+                "work_from_home",
+                "gaming"
+              ]
+            },
+            "description": "Only what the speed and quota really support; may be empty."
+          },
+          "source_url": {
+            "type": "string",
+            "pattern": "^https://",
+            "description": "Official carrier page where this offer is shown, copied exactly from a search result or the browser. Never build or guess a URL path."
+          },
+          "checked_at": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "notes": {
+            "type": "string",
+            "description": "Conditions that do not fit above (new numbers only, area limits, bundle with device...)."
+          }
+        }
+      }
+    },
+    "verified_at": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+      "description": "Set by tnm-verify-packages on the app's copy only."
+    }
+  }
+}

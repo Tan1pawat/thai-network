@@ -23,6 +23,7 @@ from .db import connect
 # A "site" groups cells of one carrier that sit in the same H3 res-11 cell (~25 m edge):
 # OpenCelliD rows are cells/sectors, several per physical tower.
 SITE_RES = 11
+SITE_MERGE_RES = 9
 # Signal reach used to size the output grid (same as the web mock's MAX_RANGE_M).
 REACH_M = 6000
 # Zoom-16 web-mercator tile at Thailand's mid latitude (~13.5°): 40075 km × cos(lat) / 2^16 per side.
@@ -103,11 +104,25 @@ def build_cells(con, path: Path) -> bool:
     b = config.BBOX
     stale_before = date.today().replace(year=date.today().year - config.STALE_YEARS)
     con.execute(f"CREATE OR REPLACE TABLE mnc_map AS SELECT * FROM (VALUES {mnc}) t(net, carrier)")
+    # MLS adds the cells OpenCelliD does not have (same cell id = same cell: OpenCelliD wins, it is newer)
+    mls = config.MLS_FILE
+    mls_union = (
+        f"""UNION ALL
+              SELECT m.*, 'mls' AS src
+              FROM read_csv('{mls}', header = {str(has_header(mls)).lower()}, columns = {{{cols}}}) m
+              ANTI JOIN ocid o USING (radio, net, area, cell)
+              WHERE m.mcc = 520"""
+        if mls.exists() else ""
+    )
+    print(f"cells: OpenCelliD{' + MLS' if mls_union else ''}")
     con.execute(
         f"""CREATE OR REPLACE TABLE cells AS
-            WITH raw AS (
-              SELECT * FROM read_csv('{path}', header = {str(has_header(path)).lower()}, columns = {{{cols}}})
+            WITH ocid AS (
+              SELECT *, 'ocid' AS src FROM read_csv('{path}', header = {str(has_header(path)).lower()}, columns = {{{cols}}})
               WHERE mcc = 520
+            ), raw AS (
+              SELECT * FROM ocid
+              {mls_union}
             ), flagged AS (
               SELECT r.*,
                      coalesce(m.carrier, 'OTHER') AS carrier,
@@ -117,7 +132,10 @@ def build_cells(con, path: Path) -> bool:
             )
             SELECT f.*,
                    in_bbox AND ST_Contains(b.geom_buf, ST_Point(f.lon, f.lat)) AS in_th,
-                   updated_on < DATE '{stale_before}' AS stale,
+                   CASE WHEN src = 'mls'
+                        -- NT's 850/2100/2300 MHz licences ended Aug 2025: pre-2024 NT cells may be gone
+                        THEN updated_on < DATE '{config.MLS_UPDATED_SINCE}' OR carrier = 'NT'
+                        ELSE updated_on < DATE '{stale_before}' END AS stale,
                    samples < {config.MIN_SAMPLES} AS few_samples,
                    range > {config.MAX_RANGE_M} AS bad_range,
                    h3_latlng_to_cell(f.lat, f.lon, {SITE_RES}) AS h3_site
@@ -132,16 +150,24 @@ def build_cells(con, path: Path) -> bool:
     # sectors also pulls the point back towards the tower. Other radios: same H3 res-11 cell.
     con.execute(
         f"""CREATE OR REPLACE TABLE sites AS
-           SELECT carrier, site_key,
+           WITH units AS (  -- LTE: one unit per eNodeB (sectors averaged); other radios: one unit per cell
+             SELECT carrier,
+                    CASE WHEN radio = 'LTE' THEN printf('%d:enb:%d', net, cell // 256)
+                         ELSE printf('%d:%s:%d:%d', net, radio, area, cell) END AS unit_key,
+                    avg(lat) AS lat, avg(lon) AS lon, count(*) AS n_cells, list(radio) AS radios,
+                    max(updated_on) AS updated_on, sum(samples) AS samples
+             FROM cells WHERE keep GROUP BY ALL
+           )
+           -- one physical site per carrier per H3 res-{SITE_MERGE_RES} cell (~350 m): 2G/3G/4G of one mast, and
+           -- crowd positions scattered by a few hundred metres, would otherwise count as several towers
+           SELECT carrier, printf('%s:%d', carrier, h3_latlng_to_cell(lat, lon, {SITE_MERGE_RES})) AS site_key,
                   avg(lat) AS lat, avg(lon) AS lon,
                   h3_latlng_to_cell(avg(lat), avg(lon), {SITE_RES}) AS h3_site,
-                  count(*) AS n_cells,
-                  list_sort(list_distinct(list(radio))) AS radios,
+                  sum(n_cells) AS n_cells,
+                  list_sort(list_distinct(flatten(list(radios)))) AS radios,
                   max(updated_on) AS updated_on,
                   sum(samples) AS samples
-           FROM (SELECT *, CASE WHEN radio = 'LTE' THEN printf('%d:enb:%d', net, cell // 256)
-                                ELSE printf('%d:h3:%d', net, h3_site) END AS site_key
-                 FROM cells WHERE keep)
+           FROM units
            GROUP BY carrier, site_key"""
     )
     return True
@@ -186,13 +212,19 @@ def report(con, have_cells: bool, have_ookla: bool, cells_path: Path) -> str:
                   UNION ALL SELECT 6, '+ range <= """ + f"{config.MAX_RANGE_M:,}" + """ m (kept)', count(*) FILTER (keep) FROM cells
                 ) ORDER BY o"""),
             "",
+            "Source `mls` (Mozilla Location Service, CC0, frozen 2024) keeps cells updated since "
+            f"{config.MLS_UPDATED_SINCE} and never NT; `ocid` follows the rules above.",
+            "",
+            md_table(con, """
+                SELECT src, count(*) AS cells, count(*) FILTER (keep) AS kept FROM cells GROUP BY src ORDER BY src"""),
+            "",
             "### 1.3 Kept cells by carrier and radio",
             md_table(con, """
                 PIVOT (SELECT carrier, radio FROM cells WHERE keep) ON radio USING count(*) GROUP BY carrier ORDER BY carrier"""),
             "",
             "### 1.4 Cells vs estimated sites",
-            "LTE cells with the same eNodeB id are one site; other radios group by H3 res-"
-            f"{SITE_RES} (~25 m). Use sites, not cells, for tower density in Milestone 2.",
+            "LTE cells with the same eNodeB id form one unit (sectors averaged); then all units of a carrier in the "
+            f"same H3 res-{SITE_MERGE_RES} cell (~350 m) are one estimated site. Use sites, not cells, for tower density.",
             "",
             md_table(con, """
                 SELECT carrier, sum(n_cells) AS cells, count(*) AS sites,

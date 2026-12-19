@@ -20,6 +20,7 @@ const PACKAGES: Package[] = [
 ]
 
 export const mockPackageSource: PackageSource = {
+  mock: true,
   async list() {
     return PACKAGES
   },

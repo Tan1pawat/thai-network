@@ -26,6 +26,13 @@ OPENCELLID_COLUMNS = [
     "samples", "changeable", "created", "updated", "averageSignal",
 ]
 
+# ---- Mozilla Location Service final export (CC0, frozen April 2024), Thailand rows only ----
+# Built by streaming the Wayback copy of MLS-full-cell-export-final.csv.gz through `awk -F, 'NR==1 || $2 == 520'`
+# (see research/coverage_sources.md). Same columns as OpenCelliD. Optional: skipped when missing.
+MLS_FILE = RAW / "mls" / "mls_520.csv.gz"
+# MLS ended in 2024, so the 3-year rule would drop most of it; towers rarely move, so keep cells seen since this date.
+MLS_UPDATED_SINCE = "2020-01-01"
+
 # MNC (OpenCelliD "net") → carrier. Includes legacy codes still present in crowd data.
 # Check the M1 report: any net not listed here shows up as OTHER with its count.
 MNC_CARRIER: dict[int, str] = {

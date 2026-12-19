@@ -6,9 +6,10 @@ interface Props {
   onPick: (p: LatLng) => void
   locating: boolean
   onLocate: () => void
+  autoFocus?: boolean
 }
 
-export function SearchBox({ onPick, locating, onLocate }: Props) {
+export function SearchBox({ onPick, locating, onLocate, autoFocus }: Props) {
   const [q, setQ] = useState('')
   const [results, setResults] = useState<Place[]>([])
   const [open, setOpen] = useState(false)
@@ -33,6 +34,7 @@ export function SearchBox({ onPick, locating, onLocate }: Props) {
       <div className="search-row">
         <input
           className="search-input"
+          autoFocus={autoFocus}
           placeholder="Search place · ค้นหาสถานที่"
           value={q}
           onChange={(e) => {
