@@ -65,7 +65,7 @@ button {
 
 .label {
   font-family: var(--mono);
-  font-size: 11px;
+  font-size: 0.6875rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--grey);
@@ -74,16 +74,16 @@ button {
 .digits {
   font-family: var(--dot);
   font-weight: 700;
-  font-size: 32px;
+  font-size: 2rem;
   line-height: 1;
   letter-spacing: 0.02em;
 }
 
 .unit {
   font-family: var(--mono);
-  font-size: 11px;
+  font-size: 0.6875rem;
   color: var(--grey);
-  margin-left: 4px;
+  margin-left: 0.25rem;
   text-transform: uppercase;
 }
 
@@ -109,14 +109,14 @@ button {
 .chip {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  height: 34px;
-  padding: 0 14px;
+  gap: 0.5rem;
+  height: 2.125rem;
+  padding: 0 0.875rem;
   border-radius: 999px;
   background: var(--s2);
   color: var(--grey);
   font-family: var(--mono);
-  font-size: 12px;
+  font-size: 0.75rem;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   transition:
@@ -143,6 +143,15 @@ button {
 :focus-visible {
   outline: 2px solid var(--fg);
   outline-offset: 2px;
+}
+
+/* Touch screens: every button, chip and the range slider is at least 44px tall.
+   Desktop keeps the compact look. */
+@media (pointer: coarse) {
+  button,
+  input[type='range'] {
+    min-height: 44px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

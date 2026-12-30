@@ -72,8 +72,28 @@ function pmtilesRanges(): Plugin {
   }
 }
 
+// Facebook, LINE and LinkedIn want absolute addresses in a share preview. Vercel gives the production
+// domain at build time; elsewhere SITE_URL can set it, and without either the tags stay relative.
+function shareUrls(): Plugin {
+  const host = process.env.SITE_URL ?? process.env.VERCEL_PROJECT_PRODUCTION_URL
+  const site = host && `https://${host.replace(/^https?:\/\//, '').replace(/\/+$/, '')}`
+  return {
+    name: 'share-urls',
+    transformIndexHtml(html) {
+      if (!site) return html
+      return {
+        html: html.replace('content="/og.png"', `content="${site}/og.png"`),
+        tags: [
+          { tag: 'link', attrs: { rel: 'canonical', href: `${site}/` }, injectTo: 'head' },
+          { tag: 'meta', attrs: { property: 'og:url', content: `${site}/` }, injectTo: 'head' },
+        ],
+      }
+    },
+  }
+}
+
 export default defineConfig({
-  plugins: [react(), maplibreWorker(), pmtilesRanges()],
+  plugins: [react(), maplibreWorker(), pmtilesRanges(), shareUrls()],
   // IPv4 loopback on purpose: on this machine `localhost` resolved to ::1 only, so
   // browsers that try 127.0.0.1 could not connect.
   server: { host: '127.0.0.1', port: 5173 },

@@ -1,0 +1,11 @@
+/* Wave 4 behaviour & accessibility overrides (loaded after App.css and component styles). */
+
+/* Step 1 activity bullet is rendered aria-hidden in JSX; suppress CSS ::before so ATs don't announce "●". */
+.onb .use-main[aria-pressed='true'] .onb-option-th::before {
+  content: none;
+}
+
+/* Expanded package card swaps the caret character itself (▾ → ▴); don't also rotate it 180deg. */
+.pkg[data-open='true'] .pkg-chevron.pkg-chevron-char {
+  transform: none;
+}

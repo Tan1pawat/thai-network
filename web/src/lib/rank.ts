@@ -16,10 +16,10 @@ const SAME_BAND = 0.5
 const NEUTRAL_SCORE = 2.5
 
 export type PlanKind = 'postpaid' | 'prepaid' | 'yearly'
-export const KINDS: { id: PlanKind; th: string }[] = [
-  { id: 'postpaid', th: 'รายเดือน' },
-  { id: 'prepaid', th: 'เติมเงิน' },
-  { id: 'yearly', th: 'ซิมรายปี' },
+export const KINDS: { id: PlanKind; th: string; en: string }[] = [
+  { id: 'postpaid', th: 'รายเดือน', en: 'Postpaid' },
+  { id: 'prepaid', th: 'เติมเงิน', en: 'Prepaid' },
+  { id: 'yearly', th: 'ซิมรายปี', en: 'Yearly SIM' },
 ]
 
 /** Mock rows have no billing: yearly sims are prepaid, the rest treated as postpaid. */

@@ -1,0 +1,134 @@
+/* Dot-matrix intro overlay (contract: web/MOTION.md). Total duration ≤ 1.6 s. */
+
+.intro {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 1.125rem;
+  background-color: var(--bg);
+  background-image: radial-gradient(var(--s3) 1px, transparent 1.4px);
+  background-size: 8px 8px;
+  opacity: 1;
+  pointer-events: auto;
+  cursor: pointer;
+  user-select: none;
+  transition: opacity var(--t) var(--glide);
+}
+
+.intro[data-leaving='true'] {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.intro-word-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.625rem;
+}
+
+.intro-word {
+  font-family: var(--dot);
+  font-weight: 800;
+  font-size: clamp(2.125rem, 10vw, 3.75rem);
+  line-height: 1;
+  letter-spacing: 0.06em;
+  color: var(--fg);
+  animation: m-dots var(--t-slow) var(--dotsteps) both;
+}
+
+/* The one red live dot: blinks once after the bars rise. */
+.intro-live {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--accent);
+  flex: none;
+  animation: intro-live-blink 420ms var(--glide) 620ms both;
+}
+
+/* 4 monochrome signal bars filling left→right via transform (never height). */
+.intro-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.4375rem;
+  height: 1.5rem;
+}
+
+.intro-bar {
+  position: relative;
+  display: block;
+  width: 0.4375rem;
+  border-radius: 0.25rem;
+  background: var(--s3);
+  overflow: hidden;
+}
+
+.intro-bar::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--fg);
+  transform-origin: bottom center;
+  animation: intro-bar-fill 320ms var(--glide) both;
+  animation-delay: calc(200ms + var(--i, 0) * 75ms);
+}
+
+.intro-bar:nth-child(1) {
+  height: 0.5rem;
+}
+
+.intro-bar:nth-child(2) {
+  height: 0.875rem;
+}
+
+.intro-bar:nth-child(3) {
+  height: 1.1875rem;
+}
+
+.intro-bar:nth-child(4) {
+  height: 1.5rem;
+}
+
+@keyframes intro-bar-fill {
+  from {
+    transform: scaleY(0);
+    opacity: 0;
+  }
+  to {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+}
+
+@keyframes intro-live-blink {
+  0% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  35% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  65% {
+    opacity: 0.15;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .intro,
+  .intro-word,
+  .intro-live,
+  .intro-bar::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

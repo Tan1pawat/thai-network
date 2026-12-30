@@ -1,0 +1,269 @@
+/* Onboarding steps 1–3 layout, live estimate footer, transitions, and accessibility helpers.
+   Motion contract: web/MOTION.md (calm glide, only transform/opacity, reduced-motion safe). */
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Visual order keeps header controls on top while DOM puts main content first for Tab order */
+.onb-top {
+  order: -1;
+}
+
+.onb-top-end {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.onb-body {
+  order: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+}
+
+.onb-body[data-dir='1'] {
+  animation: onb-in-next var(--t) var(--glide) both;
+}
+
+.onb-body[data-dir='-1'] {
+  animation: onb-in-prev var(--t) var(--glide) both;
+}
+
+.onb-body[data-exiting='true'] {
+  animation: onb-out var(--t-fast) var(--glide) both;
+  pointer-events: none;
+}
+
+@keyframes onb-in-next {
+  from {
+    opacity: 0;
+    transform: translateX(12px);
+  }
+}
+
+@keyframes onb-in-prev {
+  from {
+    opacity: 0;
+    transform: translateX(-12px);
+  }
+}
+
+@keyframes onb-out {
+  to {
+    opacity: 0;
+  }
+}
+
+/* Keep header and footer pinned while .onb-body scrolls cleanly between them (no slicing behind footer). */
+.onb-card:not(.landing) {
+  overflow: hidden;
+  padding: 0;
+  gap: 0;
+}
+
+.onb-card:not(.landing) .onb-top {
+  flex: none;
+  padding: 1rem var(--onb-pad-x) 0.75rem;
+}
+
+.onb-card:not(.landing) .onb-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  padding: 0.25rem var(--onb-pad-x) 1.25rem;
+}
+
+/* Sticky footer with optional live estimate row above Back / Next */
+.onb-card:not(.landing) .onb-actions.onb-footer {
+  order: 1;
+  position: static;
+  flex: none;
+  margin: 0;
+  padding: 0.75rem var(--onb-pad-x) var(--onb-pad-b);
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.5rem;
+  border-top: 1px solid var(--s3);
+}
+
+/* Step 2 budget presets: even 3+2 grid so 1,200 never orphans alone at 125% text */
+.onb-body .filter {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.onb-body .filter .chip {
+  justify-content: center;
+  width: 100%;
+  padding: 0 0.5rem;
+}
+
+.onb-est {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.onb-est-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.625rem;
+}
+
+.onb-est-val {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--fg);
+  line-height: 1.25;
+}
+
+.onb-est-sub {
+  margin: 0;
+  font-size: 0.6875rem;
+  color: var(--grey);
+  line-height: 1.3;
+  letter-spacing: 0.01em;
+  text-transform: none;
+}
+
+.onb-est-meter {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+}
+
+.onb-est-meter i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--s3);
+  transition: background var(--t) var(--glide);
+}
+
+.onb-est-meter i[data-on='true'] {
+  background: var(--fg);
+}
+
+.onb-err {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--fg);
+  line-height: 1.3;
+}
+
+.onb-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.onb-title:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.chip.onb-primary {
+  background: var(--fg);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.chip.onb-primary:hover {
+  color: var(--ink);
+  opacity: 0.9;
+}
+
+.chip.onb-primary[aria-disabled='true'] {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.chip.onb-primary[aria-disabled='true']:hover {
+  opacity: 0.4;
+}
+
+/* Budget digits keep steady width while rolling */
+.onb-budget-digits {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 720px) {
+  .onb-card:not(.landing) .onb-top {
+    padding: 0.75rem var(--onb-pad-x) 0.5rem;
+  }
+
+  .onb-card:not(.landing) .onb-body {
+    gap: 0.625rem;
+    padding: 0.25rem var(--onb-pad-x) 1.25rem;
+  }
+
+  .onb-card:not(.landing) .onb-actions.onb-footer {
+    padding: 0.625rem var(--onb-pad-x) calc(0.75rem + env(safe-area-inset-bottom));
+  }
+
+  .onb-card:not(.landing) .onb-title {
+    margin-top: 0;
+    font-size: 1.25rem;
+    line-height: 1.25;
+  }
+
+  .onb-card:not(.landing) .onb-options {
+    gap: 0.375rem;
+  }
+
+  .onb-card:not(.landing) .onb-option {
+    padding: 0.5rem 0.75rem;
+    min-height: 44px;
+    gap: 0.125rem;
+  }
+
+  .onb-est-val {
+    font-size: 0.875rem;
+  }
+
+  .onb-est-meter i {
+    width: 6px;
+    height: 6px;
+  }
+}
+
+@media (pointer: coarse) {
+  .onb-skip {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    padding: 0 0.25rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .onb-body[data-dir='1'],
+  .onb-body[data-dir='-1'],
+  .onb-body[data-exiting='true'] {
+    animation: none !important;
+  }
+}
+
+/* headings get focus from code (tabIndex -1) so screen readers start there: no visible ring for them */
+.onb [tabindex='-1']:focus {
+  outline: none;
+}

@@ -10,4 +10,7 @@ data/*.duckdb.wal
 pipeline/.env
 pipeline/.venv/
 __pycache__/
-web/public/data/
+web/public/data
+
+# launch notes, kept on this computer only
+/marketing/

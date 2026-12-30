@@ -22,3 +22,11 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# playwright
+test-results/
+playwright-report/
+
+# cf CLI build output
+.cloudflare/
+dist-e2e/

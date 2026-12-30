@@ -22,6 +22,8 @@ export type Region = Partial<Record<CarrierId | 'dl', [number, number]>>
 
 export interface PlaceSource {
   search(query: string): Promise<Place[]>
+  /** Start loading the index early (on focus / idle) without caring about the result. */
+  prefetch?(): void
 }
 
 export interface PackageSource {

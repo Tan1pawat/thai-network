@@ -18,8 +18,10 @@ export function createStaticSignalSource(base = `${import.meta.env.BASE_URL}data
       p = fetch(`${base}/cells/${id}.json`).then((r) => {
         // No shard = no data anywhere in this area. Static hosts answer a missing file with 404,
         // or with index.html (SPA fallback): both mean "empty".
-        if (r.status === 404 || !r.headers.get('content-type')?.includes('json')) return {}
+        // A server error is not "no data": it must show as an error and be tried again.
+        if (r.status === 404) return {}
         if (!r.ok) throw new Error(`shard ${id}: HTTP ${r.status}`)
+        if (!r.headers.get('content-type')?.includes('json')) return {}
         return r.json()
       })
       // a failed fetch should be retried next time, not cached
@@ -32,7 +34,12 @@ export function createStaticSignalSource(base = `${import.meta.env.BASE_URL}data
   return {
     resolution: RES,
     mock: false,
-    attribution: 'Towers: OpenCelliD (CC BY-SA 4.0) + Mozilla Location Service archive (CC0) · Speeds: Ookla Open Data (CC BY-NC-SA 4.0) · Places: GeoNames (CC BY 4.0) · Scores are estimates',
+    // each licence asks for a link to the source and to the licence, next to the map
+    attribution: [
+      'Cell tower data from <a href="https://opencellid.org" target="_blank" rel="noopener">OpenCellID</a>', '<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>',
+      'Speeds: <a href="https://www.ookla.com/ookla-for-good/open-data" target="_blank" rel="noopener">Ookla Open Data</a>', '<a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a>',
+      'Places: <a href="https://www.geonames.org" target="_blank" rel="noopener">GeoNames</a>', '<a href="/about.html">Changes and full credits</a>',
+    ].join(' · '),
     async getCoverage() {
       return { kind: 'vector', url: `pmtiles://${location.origin}${base}/coverage.pmtiles`, sourceLayer: 'coverage' }
     },

@@ -1,0 +1,132 @@
+/* Motion primitives (contract: web/MOTION.md). Glyph motion = calm glide, dot-matrix steps, no new colors.
+   Only transform / opacity / filter / clip-path / background-position are animated. */
+
+:root {
+  --t-fast: 160ms;
+  --t-slow: 600ms;
+  --stagger: 45ms;
+  /* dot-matrix feel: a few discrete steps instead of a smooth fade */
+  --dotsteps: steps(6, end);
+}
+
+/* rise: fade up 8px on mount. Stagger with style={{ '--i': n }} */
+.m-rise {
+  animation: m-rise var(--t-slow) var(--glide) both;
+  animation-delay: calc(var(--i, 0) * var(--stagger));
+}
+
+/* fade only */
+.m-fade {
+  animation: m-fade var(--t) var(--glide) both;
+  animation-delay: calc(var(--i, 0) * var(--stagger));
+}
+
+/* dot-matrix reveal: text lights up in steps from left to right */
+.m-dots {
+  animation: m-dots var(--t-slow) var(--dotsteps) both;
+  animation-delay: calc(var(--i, 0) * var(--stagger));
+}
+
+/* pop: a selection lands (scale 0.94 → 1) */
+.m-pop {
+  animation: m-pop var(--t) var(--glide) both;
+}
+
+/* tap feedback for any button-like element */
+.m-press {
+  transition: transform var(--t-fast) var(--glide);
+}
+.m-press:active {
+  transform: scale(0.96);
+}
+
+/* loading: a grey scan bar sweeps across the element (needs position: relative on it) */
+.m-scan {
+  position: relative;
+  overflow: hidden;
+}
+.m-scan::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--fg) 8%, transparent), transparent);
+  transform: translateX(-100%);
+  animation: m-scan 1.4s var(--glide) infinite;
+  pointer-events: none;
+}
+
+/* invalid input / nothing found: short horizontal shake */
+.m-shake {
+  animation: m-shake 360ms var(--glide);
+}
+
+@keyframes m-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes m-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes m-dots {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+@keyframes m-pop {
+  from {
+    transform: scale(0.94);
+  }
+}
+@keyframes m-scan {
+  to {
+    transform: translateX(100%);
+  }
+}
+@keyframes m-shake {
+  20%,
+  60% {
+    transform: translateX(-4px);
+  }
+  40%,
+  80% {
+    transform: translateX(4px);
+  }
+}
+
+/* ring that grows and fades (pin drop, GPS fix). Color = currentColor */
+@keyframes m-ripple {
+  from {
+    transform: scale(0.4);
+    opacity: 0.8;
+  }
+  to {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --t-fast: 0ms;
+    --t-slow: 0ms;
+    --stagger: 0ms;
+  }
+  .m-rise,
+  .m-fade,
+  .m-dots,
+  .m-pop,
+  .m-shake,
+  .m-scan::after {
+    animation: none !important;
+  }
+  .m-press:active {
+    transform: none;
+  }
+}

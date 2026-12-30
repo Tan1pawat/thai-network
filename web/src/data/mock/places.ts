@@ -19,6 +19,10 @@ const PLACES: Place[] = [
 ]
 
 export const mockPlaceSource: PlaceSource = {
+  prefetch() {
+    // in-memory list: nothing to load
+  },
+
   async search(query) {
     const q = query.trim().toLowerCase()
     if (!q) return []

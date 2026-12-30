@@ -1,0 +1,83 @@
+/* Search box extras (combobox listbox, status states, active option). Base .search/.results rules stay in App.css. */
+
+.search-status {
+  position: absolute;
+  top: 3.125rem;
+  left: 0;
+  right: 3.125rem;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0.75rem 0.875rem;
+  border-radius: var(--r-tile);
+  border: 1px solid var(--s3);
+  background: var(--s1);
+  color: var(--grey);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
+.search.no-gps .search-status,
+.search.no-gps .results {
+  right: 0;
+}
+
+.search-empty,
+.search-offline {
+  color: var(--fg);
+}
+
+/* three monochrome dots while a search is pending */
+.search-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  flex: none;
+  color: var(--fg);
+}
+
+.search-dot {
+  display: block;
+  width: 0.3125rem;
+  height: 0.3125rem;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.search-dot.m-fade {
+  animation: m-fade 0.9s var(--glide) infinite alternate;
+  animation-delay: calc(var(--i, 0) * 160ms);
+}
+
+/* the active option: white tile, black text */
+.results [role='option'][aria-selected='true'] {
+  background: var(--fg);
+  color: var(--ink);
+}
+
+.results [role='option'][aria-selected='true'] .label {
+  color: var(--mute);
+}
+
+.onb-body .search .search-status,
+.onb-body .search .results {
+  position: static;
+  margin-top: 0.5rem;
+  max-height: none;
+  overflow-y: visible;
+}
+
+@media (pointer: coarse) {
+  .search-status,
+  .results [role='option'] {
+    min-height: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .search-dot.m-fade {
+    animation: none !important;
+  }
+}
